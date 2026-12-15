@@ -120,6 +120,10 @@ class ZlecenieProdukcyjne(AuditModel):
 
     class Meta:
         db_table = "zlecenia_produkcyjne"
+        indexes = [
+            models.Index(fields=["status"], name="idx_zlecenie_status"),
+            models.Index(fields=["planowany_termin"], name="idx_zlecenie_termin"),
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=Q(planowana_ilosc__gt=0),
@@ -180,6 +184,16 @@ class ZdarzenieProdukcyjne(AuditModel):
 
     class Meta:
         db_table = "zdarzenia_produkcyjne"
+        indexes = [
+            models.Index(
+                fields=["typ_zdarzenia", "czas_rozpoczecia"],
+                name="idx_zdarzenie_typ_czas",
+            ),
+            models.Index(
+                fields=["zlecenie", "typ_zdarzenia"],
+                name="idx_zdarzenie_zlecenie_typ",
+            ),
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=Q(ilosc_sztuk__isnull=True) | Q(ilosc_sztuk__gte=0),

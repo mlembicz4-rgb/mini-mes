@@ -1,6 +1,6 @@
 Django==5.2.8
 djangorestframework==3.16.1
-psycopg[binary]==3.2.12
+psycopg[binary]>=3.3.6
 drf-spectacular==0.28.0
 PyJWT==2.10.1
 django-cors-headers==4.7.0

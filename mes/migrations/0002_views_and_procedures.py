@@ -19,28 +19,37 @@ WHERE m.is_active = TRUE
 ORDER BY brakujaca_ilosc DESC;
 
 CREATE OR REPLACE VIEW v_analiza_zlecen_i_brakow AS
+WITH zdarzenia_per_zlecenie AS (
+    SELECT
+        id_zlecenia,
+        COALESCE(
+            SUM(CASE WHEN typ_zdarzenia = 'brak' THEN ilosc_sztuk ELSE 0 END),
+            0
+        ) AS suma_brakow,
+        COUNT(id_zdarzenia) AS liczba_zdarzen
+    FROM zdarzenia_produkcyjne
+    WHERE is_active = TRUE
+    GROUP BY id_zlecenia
+)
 SELECT
     p.id_produktu,
     p.kod_detalu,
     p.nazwa_produktu,
-    COUNT(DISTINCT zp.id_zlecenia) AS liczba_zlecen,
+    COUNT(zp.id_zlecenia) AS liczba_zlecen,
     COALESCE(SUM(zp.planowana_ilosc), 0) AS suma_planowana,
     COALESCE(SUM(zp.wyprodukowana_ilosc), 0) AS suma_wyprodukowana,
-    COALESCE(
-        SUM(CASE WHEN zd.typ_zdarzenia = 'brak' THEN zd.ilosc_sztuk ELSE 0 END),
-        0
-    ) AS suma_raportowanych_brakow,
-    COUNT(zd.id_zdarzenia) AS liczba_zdarzen,
+    COALESCE(SUM(zpz.suma_brakow), 0) AS suma_raportowanych_brakow,
+    COALESCE(SUM(zpz.liczba_zdarzen), 0) AS liczba_zdarzen,
     ROUND(
         CASE
             WHEN COALESCE(SUM(zp.wyprodukowana_ilosc), 0)
-               + COALESCE(SUM(CASE WHEN zd.typ_zdarzenia = 'brak' THEN zd.ilosc_sztuk ELSE 0 END), 0) = 0
+               + COALESCE(SUM(zpz.suma_brakow), 0) = 0
             THEN 100.0
             ELSE (
                 SUM(zp.wyprodukowana_ilosc)::NUMERIC /
                 (
                     SUM(zp.wyprodukowana_ilosc) +
-                    SUM(CASE WHEN zd.typ_zdarzenia = 'brak' THEN zd.ilosc_sztuk ELSE 0 END)
+                    COALESCE(SUM(zpz.suma_brakow), 0)
                 )
             ) * 100.0
         END,
@@ -48,7 +57,7 @@ SELECT
     ) AS wskaznik_jakosci_proc
 FROM produkty p
 JOIN zlecenia_produkcyjne zp ON p.id_produktu = zp.id_produktu AND zp.is_active = TRUE
-LEFT JOIN zdarzenia_produkcyjne zd ON zp.id_zlecenia = zd.id_zlecenia AND zd.is_active = TRUE
+LEFT JOIN zdarzenia_per_zlecenie zpz ON zp.id_zlecenia = zpz.id_zlecenia
 WHERE p.is_active = TRUE
 GROUP BY p.id_produktu, p.kod_detalu, p.nazwa_produktu
 HAVING COALESCE(SUM(zp.wyprodukowana_ilosc), 0) > 0;
@@ -80,6 +89,7 @@ FROM zdarzenia_produkcyjne zd
 JOIN zlecenia_produkcyjne zp ON zd.id_zlecenia = zp.id_zlecenia
 WHERE zd.typ_zdarzenia = 'przestoj'
   AND zd.is_active = TRUE
+  AND zp.is_active = TRUE
 GROUP BY COALESCE(zd.przyczyna_przestoju, 'nieokreslona')
 HAVING COUNT(zd.id_zdarzenia) >= 1
 ORDER BY laczny_czas_minut DESC;

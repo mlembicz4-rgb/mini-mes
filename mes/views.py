@@ -125,6 +125,10 @@ class MagazynViewSet(viewsets.ModelViewSet):
             return [IsAuthenticated()]
         return [require_roles("administrator", "magazynier")()]
 
+    def perform_destroy(self, instance):
+        instance.is_active = False
+        instance.save(update_fields=["is_active", "updated_at"])
+
     @extend_schema(
         request=AktualizacjaStanuSerializer,
         summary="T.02: Atomowa aktualizacja stanu magazynowego (funkcja SQL PostgreSQL)",
@@ -170,6 +174,10 @@ class ZlecenieProdukcyjneViewSet(viewsets.ModelViewSet):
         if self.action in ("list", "retrieve"):
             return [IsAuthenticated()]
         return [require_roles("administrator", "planista", "kierownik")()]
+
+    def perform_destroy(self, instance):
+        instance.is_active = False
+        instance.save(update_fields=["is_active", "updated_at"])
 
     @extend_schema(
         parameters=[
@@ -230,6 +238,10 @@ class ZdarzenieProdukcyjneViewSet(viewsets.ModelViewSet):
         if self.action in ("list", "retrieve"):
             return [IsAuthenticated()]
         return [require_roles("administrator", "operator", "kierownik")()]
+
+    def perform_destroy(self, instance):
+        instance.is_active = False
+        instance.save(update_fields=["is_active", "updated_at"])
 
     @extend_schema(
         summary="T.03: Raportowanie produkcji, braków lub przestoju (funkcja SQL PostgreSQL)"

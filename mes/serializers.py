@@ -153,6 +153,7 @@ class ZlecenieProdukcyjneSerializer(serializers.ModelSerializer):
 
 class ZdarzenieProdukcyjneSerializer(serializers.ModelSerializer):
     login_operatora = serializers.CharField(source="uzytkownik.login", read_only=True)
+    czas_rozpoczecia = serializers.DateTimeField(required=False)
 
     class Meta:
         model = ZdarzenieProdukcyjne
@@ -170,11 +171,31 @@ class ZdarzenieProdukcyjneSerializer(serializers.ModelSerializer):
         read_only_fields = ["id_zdarzenia", "uzytkownik"]
 
     def validate(self, attrs):
-        typ = attrs.get("typ_zdarzenia")
-        ilosc = attrs.get("ilosc_sztuk") or 0
-        przyczyna = (attrs.get("przyczyna_przestoju") or "").strip()
-        start = attrs.get("czas_rozpoczecia") or timezone.now()
-        end = attrs.get("czas_zakonczenia")
+        typ = attrs.get(
+            "typ_zdarzenia",
+            self.instance.typ_zdarzenia if self.instance else None,
+        )
+        ilosc = (
+            attrs.get(
+                "ilosc_sztuk",
+                self.instance.ilosc_sztuk if self.instance else 0,
+            )
+            or 0
+        )
+        przyczyna = (
+            attrs.get(
+                "przyczyna_przestoju",
+                self.instance.przyczyna_przestoju if self.instance else "",
+            )
+            or ""
+        ).strip()
+        start = attrs.get("czas_rozpoczecia") or (
+            self.instance.czas_rozpoczecia if self.instance else timezone.now()
+        )
+        end = attrs.get(
+            "czas_zakonczenia",
+            self.instance.czas_zakonczenia if self.instance else None,
+        )
 
         if end and end < start:
             raise serializers.ValidationError(

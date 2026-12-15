@@ -160,7 +160,15 @@ class MiniMesApiTests(APITestCase):
         zlecenie.refresh_from_db()
         self.assertEqual(zlecenie.status, "w_realizacji")
 
-        # 6. Sprawdzenie raportu realizacji i braków (czy brak fan-outu!)
+        # 6. Filtrowanie zdarzeń po zleceniu i typie
+        r_filt = self.client.get(
+            f"/api/zdarzenia/?zlecenie={zlecenie.id_zlecenia}&typ_zdarzenia=przestoj"
+        )
+        self.assertEqual(r_filt.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(r_filt.data), 1)
+        self.assertEqual(r_filt.data[0]["przyczyna_przestoju"], "awaria_maszyny")
+
+        # 7. Sprawdzenie raportu realizacji i braków (czy brak fan-outu!)
         self._auth(self.kierownik)
         raport = self.client.get("/api/raporty/realizacja-i-braki/")
         self.assertEqual(raport.status_code, status.HTTP_200_OK)
@@ -169,3 +177,13 @@ class MiniMesApiTests(APITestCase):
         self.assertEqual(wiersz["suma_wyprodukowana"], 40)
         self.assertEqual(wiersz["suma_raportowanych_brakow"], 5)
         self.assertEqual(wiersz["liczba_zdarzen"], 3)
+
+        # 8. Sprawdzenie raportu OEE dla Kierownika
+        raport_oee = self.client.get("/api/raporty/oee/")
+        self.assertEqual(raport_oee.status_code, status.HTTP_200_OK)
+        wiersz_oee = raport_oee.data["wyniki"][0]
+        self.assertEqual(wiersz_oee["id_zlecenia"], zlecenie.id_zlecenia)
+        self.assertIn("dostepnosc_proc", wiersz_oee)
+        self.assertIn("wydajnosc_proc", wiersz_oee)
+        self.assertIn("jakosc_proc", wiersz_oee)
+        self.assertIn("oee_proc", wiersz_oee)

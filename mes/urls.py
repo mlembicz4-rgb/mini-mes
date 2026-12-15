@@ -6,6 +6,7 @@ from .views import (
     MagazynViewSet,
     ProduktViewSet,
     RaportNiskieStanyView,
+    RaportOeeView,
     RaportPrzestojeView,
     RaportRealizacjaIBrakiView,
     UzytkownikViewSet,
@@ -25,5 +26,6 @@ urlpatterns = [
     path("raporty/niskie-stany/", RaportNiskieStanyView.as_view(), name="raport-niskie-stany"),
     path("raporty/realizacja-i-braki/", RaportRealizacjaIBrakiView.as_view(), name="raport-realizacja"),
     path("raporty/przestoje/", RaportPrzestojeView.as_view(), name="raport-przestoje"),
+    path("raporty/oee/", RaportOeeView.as_view(), name="raport-oee"),
     path("", include(router.urls)),
 ]

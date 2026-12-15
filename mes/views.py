@@ -244,6 +244,33 @@ class ZdarzenieProdukcyjneViewSet(viewsets.ModelViewSet):
         instance.save(update_fields=["is_active", "updated_at"])
 
     @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                name="zlecenie",
+                description="Filtrowanie po ID zlecenia produkcyjnego",
+                required=False,
+                type=int,
+            ),
+            OpenApiParameter(
+                name="typ_zdarzenia",
+                description="Filtrowanie po typie zdarzenia (produkcja, brak, przestoj)",
+                required=False,
+                type=str,
+            ),
+        ]
+    )
+    def list(self, request, *args, **kwargs):
+        qs = self.get_queryset()
+        zlecenie_id = request.query_params.get("zlecenie")
+        typ_zdarzenia = request.query_params.get("typ_zdarzenia")
+        if zlecenie_id:
+            qs = qs.filter(zlecenie_id=zlecenie_id)
+        if typ_zdarzenia:
+            qs = qs.filter(typ_zdarzenia=typ_zdarzenia)
+        serializer = self.get_serializer(qs, many=True)
+        return Response(serializer.data)
+
+    @extend_schema(
         summary="T.03: Raportowanie produkcji, braków lub przestoju (funkcja SQL PostgreSQL)"
     )
     def create(self, request, *args, **kwargs):
@@ -352,5 +379,19 @@ class RaportPrzestojeView(APIView):
     def get(self, request):
         with connection.cursor() as cursor:
             cursor.execute("SELECT * FROM v_raport_przestojow;")
+            dane = dictfetchall(cursor)
+        return Response({"wyniki": dane})
+
+
+class RaportOeeView(APIView):
+    permission_classes = [require_roles("administrator", "kierownik", "planista")]
+
+    @extend_schema(
+        tags=["Raporty SQL (Zaawansowane zapytania)"],
+        summary="Zapytanie 4: Monitorowanie wskaźników OEE (Dostępność, Wydajność, Jakość)",
+    )
+    def get(self, request):
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT * FROM v_raport_oee;")
             dane = dictfetchall(cursor)
         return Response({"wyniki": dane})
